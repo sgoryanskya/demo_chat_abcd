@@ -1,0 +1,753 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Демонстрация работы с ИИ: от ТЗ на рассылку до четырёх версий письма.">
+<meta name="color-scheme" content="light">
+
+<title>Демо чата · ABCD</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=Onest:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+
+<style>
+:root{
+  color-scheme:light;
+  --yel:#FFC800; --yel-deep:#E5B400; --on-yel:#3F4242;
+  --pale:#FFF6D6; --pale-line:#F0E2AE;
+  --ink:#141414; --dark:#3F4242; --body:#68696A; --muted:#6B6C6A;
+  --paper:#FAF9F6; --card:#FFFFFF; --sunk:#F2F1ED; --line:#E7E5DF;
+  --shadow:0 1px 2px rgba(20,20,20,.04), 0 10px 28px -12px rgba(20,20,20,.14);
+  --r:20px; --r-lg:26px;
+  --display:"Golos Text","Onest",system-ui,-apple-system,sans-serif;
+  --text:"Onest","Golos Text",system-ui,-apple-system,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+*,*::before,*::after{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0; background:var(--paper); color:var(--ink);
+  font-family:var(--text); font-size:17px; line-height:1.6;
+  -webkit-font-smoothing:antialiased;
+}
+:focus-visible{outline:3px solid var(--ink); outline-offset:3px; border-radius:8px}
+
+.page{
+  height:100vh; height:100dvh; min-height:480px;
+  max-width:1180px; margin:0 auto; padding:26px 24px 20px;
+  display:flex; flex-direction:column; gap:16px; overflow:hidden;
+}
+.head{flex:0 0 auto}
+.keys{flex:0 0 auto}
+@media (max-width:700px){.page{padding:14px 12px 12px; gap:12px}}
+
+.head{display:flex; align-items:flex-end; justify-content:space-between; gap:20px; flex-wrap:wrap}
+.kicker{
+  font-family:var(--display); font-size:12px; font-weight:600;
+  letter-spacing:.16em; text-transform:uppercase; color:var(--muted); display:block;
+}
+h1{
+  font-family:var(--display); font-weight:600; margin:8px 0 0;
+  font-size:clamp(26px,3.2vw,40px); line-height:1.05; letter-spacing:-.025em;
+}
+.tags{display:flex; gap:8px; flex-wrap:wrap}
+.tag{
+  font-family:var(--display); font-size:12.5px; font-weight:500; line-height:1;
+  padding:8px 13px; border-radius:999px; background:var(--sunk); color:var(--dark);
+  border:1px solid var(--line);
+}
+.tag.y{background:var(--yel); color:var(--ink); border-color:var(--yel-deep); font-weight:600}
+
+/* ── окно чата ── */
+.chat{
+  background:var(--card); border:1px solid var(--line); border-radius:var(--r-lg);
+  box-shadow:var(--shadow); overflow:hidden;
+  flex:1 1 auto; min-height:0; display:flex; flex-direction:column;
+}
+.chat-top{
+  display:flex; align-items:center; gap:12px; padding:12px 20px; flex-wrap:wrap;
+  border-bottom:1px solid var(--line); background:var(--sunk);
+}
+.lamp{width:10px; height:10px; border-radius:50%; background:var(--line)}
+.lamp.y{background:var(--yel)}
+.ttl{font-size:13px; color:var(--muted); margin-left:6px; flex:1; font-family:var(--mono)}
+.ctrl{display:flex; align-items:center; gap:10px; margin-left:auto}
+.step{font-family:var(--mono); font-size:12.5px; color:var(--muted); font-variant-numeric:tabular-nums; white-space:nowrap}
+.spd{display:inline-flex; background:var(--card); border:1px solid var(--line); border-radius:999px; padding:2px}
+.spd button{
+  border:0; background:none; cursor:pointer; font-family:var(--display); font-size:12px; font-weight:600;
+  color:var(--muted); padding:5px 9px; border-radius:999px; transition:.2s; line-height:1;
+}
+.spd button:hover{color:var(--ink)}
+.spd button.on{background:var(--yel); color:var(--ink)}
+.cbtn{
+  width:32px; height:32px; border-radius:50%; border:1px solid var(--line); background:var(--card);
+  cursor:pointer; color:var(--dark); font-size:15px; line-height:1; transition:.2s; flex:0 0 auto;
+}
+.cbtn:hover{background:var(--paper); color:var(--ink)}
+.play{
+  font-family:var(--display); font-size:13.5px; font-weight:600; cursor:pointer;
+  background:var(--ink); color:var(--paper); border:0; border-radius:999px; padding:9px 18px;
+  transition:.2s; display:inline-flex; align-items:center; gap:9px; white-space:nowrap;
+}
+.play:hover{transform:translateY(-1px)}
+.play[disabled]{opacity:.5; cursor:default; transform:none}
+.play .ic{flex:0 0 auto}
+.play .ic.tri{width:0; height:0; border-left:8px solid var(--yel); border-top:6px solid transparent; border-bottom:6px solid transparent}
+.play .ic.pause{width:10px; height:12px; border-left:3px solid var(--yel); border-right:3px solid var(--yel)}
+
+.chat-body{
+  flex:1 1 auto; min-height:0; overflow-y:auto; scroll-behavior:smooth;
+  padding:24px; display:flex; flex-direction:column; gap:15px; background:var(--card);
+}
+.chat-body::-webkit-scrollbar{width:9px}
+.chat-body::-webkit-scrollbar-thumb{background:var(--line); border-radius:5px}
+.hint{margin:auto; text-align:center; max-width:36ch; color:var(--muted); font-size:15px; line-height:1.5}
+
+.msg{max-width:82%; opacity:0; transform:translateY(12px); transition:opacity .35s, transform .35s}
+.msg.in{opacity:1; transform:none}
+.msg.u{align-self:flex-end}
+.msg.a{align-self:flex-start; display:flex; gap:12px; max-width:95%}
+.msg .av{
+  flex:0 0 auto; width:34px; height:34px; border-radius:50%; background:var(--yel);
+  display:grid; place-items:center; font-family:var(--display); font-size:11.5px;
+  font-weight:700; color:var(--ink); margin-top:3px;
+}
+.bub{border-radius:18px; padding:15px 19px; font-size:16.5px; line-height:1.5}
+.msg.u .bub{background:var(--sunk); color:var(--ink); border-bottom-right-radius:6px}
+.msg.a .bub{background:var(--card); border:1px solid var(--line); border-bottom-left-radius:6px}
+.msg.a.out .bub{background:var(--pale); border-color:var(--pale-line)}
+.stamp{font-size:11.5px; color:var(--muted); margin-top:6px; font-variant-numeric:tabular-nums}
+.msg.u .stamp{text-align:right}
+.cur{display:inline-block; width:2px; height:1em; background:var(--ink); vertical-align:-2px; margin-left:2px; animation:bl 1s steps(2) infinite}
+@keyframes bl{50%{opacity:0}}
+.typing{display:inline-flex; gap:5px; align-items:center; padding:4px 0}
+.typing i{width:7px; height:7px; border-radius:50%; background:var(--muted); animation:tp 1.2s infinite}
+.typing i:nth-child(2){animation-delay:.16s} .typing i:nth-child(3){animation-delay:.32s}
+@keyframes tp{0%,60%,100%{opacity:.28; transform:translateY(0)}30%{opacity:1; transform:translateY(-4px)}}
+
+.tz{display:grid; grid-template-columns:1fr 1fr; gap:6px 28px; margin-top:14px; font-size:15.5px}
+@media (max-width:700px){.tz{grid-template-columns:1fr}}
+.tz i{font-style:normal; color:var(--muted)}
+.tz .full{grid-column:1/-1}
+
+.args{display:flex; flex-wrap:wrap; gap:8px; margin-top:14px}
+.arg{
+  font-size:13.5px; background:var(--sunk); border:1px solid var(--line); border-radius:999px;
+  padding:7px 14px; opacity:0; transform:translateY(7px); transition:opacity .3s, transform .3s;
+}
+.arg.in{opacity:1; transform:none}
+.after{margin-top:14px; opacity:0; transition:opacity .4s}
+.after.in{opacity:1}
+
+/* ── каталог 13 гипотез ── */
+.out-head{font-family:var(--display); font-size:12px; font-weight:600; letter-spacing:.13em; text-transform:uppercase; color:var(--dark); margin-bottom:13px}
+.mx{margin-top:4px}
+.mx-row{margin-bottom:14px}
+.mx-lb{font-family:var(--display); font-size:11px; font-weight:600; letter-spacing:.13em; text-transform:uppercase; color:var(--muted); margin-bottom:9px}
+.mx-cells{display:flex; flex-wrap:wrap; gap:8px}
+.cell{
+  position:relative; font-size:13.5px; line-height:1.2; border:1px solid var(--line);
+  background:var(--card); color:var(--dark); border-radius:11px; padding:10px 13px;
+  opacity:0; transform:scale(.93);
+  transition:opacity .3s, transform .3s, background .45s, border-color .45s, color .45s;
+}
+.cell.in{opacity:1; transform:none}
+.cell.dim{opacity:.3}
+.cell.pick{background:var(--yel); border-color:var(--yel-deep); color:var(--ink); font-weight:600; opacity:1; transform:scale(1.04)}
+.cell.ctl{background:var(--ink); border-color:var(--ink); color:var(--paper); font-weight:600; opacity:1}
+.cell .bd{
+  position:absolute; top:-9px; right:-9px; width:22px; height:22px; border-radius:50%;
+  background:var(--ink); color:var(--paper); font-family:var(--display); font-size:11.5px; font-weight:700;
+  display:grid; place-items:center; opacity:0; transform:scale(.4); transition:.35s .1s;
+}
+.cell.pick .bd,.cell.ctl .bd{opacity:1; transform:none}
+.cell.ctl .bd{background:var(--yel); color:var(--ink)}
+.mx-sum{margin-top:4px; padding-top:13px; border-top:1px solid var(--pale-line); font-size:14px; color:var(--body); opacity:0; transition:opacity .45s}
+.mx-sum.in{opacity:1}
+.mx-sum b{color:var(--ink); font-weight:600; font-family:var(--display)}
+
+.vgrid{display:grid; grid-template-columns:repeat(4,1fr); gap:11px}
+@media (max-width:980px){.vgrid{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:560px){.vgrid{grid-template-columns:1fr}}
+.v-card{background:var(--card); border-radius:14px; padding:15px; display:flex; flex-direction:column; gap:9px}
+.v-card .h{display:flex; align-items:center; gap:9px}
+.v-card .l{width:26px; height:26px; border-radius:50%; background:var(--ink); color:var(--paper); display:grid; place-items:center; font-family:var(--display); font-size:12.5px; font-weight:600}
+.v-card .c{font-size:12.5px; color:var(--muted)}
+.v-card .s{font-family:var(--display); font-size:15px; font-weight:600; line-height:1.28}
+.v-card .p{font-size:13px; color:var(--body); line-height:1.4; border-top:1px solid var(--line); padding-top:9px}
+.keep{margin-top:13px; padding-top:12px; border-top:1px solid var(--pale-line); font-size:13.5px; color:var(--dark)}
+
+/* ── поле ввода ── */
+.chat-input{display:flex; align-items:center; gap:12px; padding:14px 20px; border-top:1px solid var(--line); background:var(--sunk)}
+.chat-input .fld{
+  flex:1; background:var(--card); border:1px solid var(--line); border-radius:999px;
+  padding:13px 19px; font-size:16px; color:var(--ink); min-height:46px; display:flex; align-items:center;
+}
+.chat-input .fld.ph{color:var(--muted)}
+.chat-input .snd{width:42px; height:42px; border-radius:50%; background:var(--ink); display:grid; place-items:center; flex:0 0 auto; transition:.2s}
+.chat-input .snd.on{background:var(--yel)}
+.chat-input .snd svg{width:18px; height:18px}
+.chat-input .snd.on svg{stroke:var(--ink)}
+@media (max-width:760px){
+  .chat-top{padding:10px 13px; gap:8px}
+  .chat-top .ttl{display:none}
+  .lamp{width:8px; height:8px}
+  .ctrl{margin-left:auto; gap:8px}
+  .play{font-size:12.5px; padding:8px 14px}
+  .spd button{padding:5px 7px; font-size:11.5px}
+  .chat-body{padding:14px; gap:12px}
+  .bub{font-size:15.5px; padding:13px 16px}
+  .msg{max-width:94%}
+  .msg.a{max-width:100%; gap:9px}
+  .msg .av{width:29px; height:29px; font-size:10.5px}
+}
+@media (max-width:700px){.chat-input{padding:10px 12px}.chat-input .fld{font-size:14.5px; padding:11px 15px; min-height:42px}}
+
+.keys{display:flex; gap:18px; flex-wrap:wrap; font-size:13px; color:var(--muted); padding:0 4px}
+.keys b{font-family:var(--mono); font-size:12px; font-weight:500; color:var(--dark); background:var(--sunk); border:1px solid var(--line); border-radius:6px; padding:2px 7px; margin-right:6px}
+@media (max-width:700px){.keys{display:none}}
+
+@media (prefers-reduced-motion:reduce){
+  .msg,.msg.in,.arg,.after,.cell,.mx-sum{opacity:1!important; transform:none!important; transition:none!important}
+  *{scroll-behavior:auto!important}
+}
+
+/* ── вложения и запрос ── */
+.files2{display:flex; flex-wrap:wrap; gap:10px; margin-top:14px}
+.file{display:inline-flex; align-items:center; gap:12px; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:11px 15px}
+.file .ic{width:32px; height:32px; border-radius:9px; background:var(--yel); display:grid; place-items:center; font-family:var(--mono); font-size:10.5px; font-weight:500; color:var(--ink); flex:0 0 auto}
+.file .nm{font-family:var(--display); font-weight:600; font-size:14.5px}
+.file .sz{font-size:12.5px; color:var(--muted)}
+.quote{
+  margin-top:14px; padding:14px 17px; background:var(--card); border:1px solid var(--line);
+  border-left:3px solid var(--yel); border-radius:12px; font-size:15px; line-height:1.5; color:var(--dark);
+}
+
+/* ── таблица гипотез ── */
+.hyp{border-collapse:separate; border-spacing:0; width:100%; min-width:600px; font-variant-numeric:tabular-nums}
+.hyp thead th{
+  font-family:var(--display); font-size:10.5px; font-weight:600; letter-spacing:.12em;
+  text-transform:uppercase; color:var(--muted); text-align:left; padding:0 10px 9px; white-space:nowrap;
+}
+.hyp thead th:last-child{text-align:right; width:96px}
+.hyp tbody tr{opacity:0; transform:translateY(6px); transition:opacity .3s, transform .3s, background .4s}
+.hyp tbody tr.in{opacity:1; transform:none}
+.hyp tbody tr.dim{opacity:.34}
+.hyp td{padding:9px 10px; border-top:1px solid var(--pale-line); vertical-align:top}
+.hyp tr:first-child td{border-top:0}
+.hyp .n{
+  font-family:var(--mono); font-size:12px; color:var(--muted);
+  width:46px; white-space:nowrap; padding:12px 8px 9px 12px;
+}
+.hyp .n .bd{
+  display:none; width:24px; height:24px; border-radius:50%;
+  background:var(--ink); color:var(--paper); font-family:var(--display); font-size:12px; font-weight:700;
+  place-items:center; animation:bdpop .4s cubic-bezier(.2,1.4,.4,1) both;
+}
+@keyframes bdpop{0%{transform:scale(.3); opacity:0}70%{transform:scale(1.12)}100%{transform:scale(1); opacity:1}}
+.hyp .pair b{display:block; font-family:var(--display); font-weight:600; font-size:14.5px; line-height:1.25; color:var(--ink)}
+.hyp .pair span{display:block; font-size:13px; color:var(--body); line-height:1.35; margin-top:3px}
+.hyp .cat{font-size:12.5px; color:var(--muted); white-space:nowrap; padding-top:12px}
+.hyp .sc{text-align:right; padding-top:12px; white-space:nowrap}
+.hyp .sc em{font-style:normal; font-family:var(--display); font-weight:600; font-size:14px; color:var(--dark)}
+.hyp .pbt{
+  display:inline-block; width:52px; height:8px; border-radius:4px; background:var(--line);
+  vertical-align:middle; margin-left:9px; overflow:hidden;
+}
+.hyp .pb{display:block; height:100%; border-radius:4px; background:var(--dark)}
+.hyp tr.pick{opacity:1}
+.hyp tr.pick td{
+  background:var(--yel); border-top-color:var(--yel-deep);
+  padding-top:15px; padding-bottom:15px;
+}
+.hyp tr.pick .pair b{font-size:16px; transform-origin:left center; animation:textpop .55s cubic-bezier(.2,1.2,.4,1) both}
+.hyp tr.pick .pair span{font-size:13.5px}
+.hyp tr.pick .sc em{font-size:15.5px}
+@keyframes textpop{0%{transform:scale(1)}45%{transform:scale(1.07)}100%{transform:scale(1)}}
+.hyp tr.pick .n{font-size:0; padding-top:13px}
+.hyp tr.pick .n .bd{display:grid; width:26px; height:26px; font-size:12.5px}
+.hyp tr.pick .cat{padding-top:16px; font-size:13px}
+.hyp tr.pick .pair b,.hyp tr.pick .sc em{color:var(--ink)}
+.hyp tr.pick .pair span,.hyp tr.pick .cat{color:#4A4438}
+.hyp tr.pick .pbt{background:rgba(20,20,20,.2)}
+.hyp tr.pick .pb{background:var(--ink)}
+.hyp tr.ctl .pbt{display:none}
+.hyp tr.pick td:first-child{border-radius:10px 0 0 10px}
+.hyp tr.pick td:last-child{border-radius:0 10px 10px 0}
+.hyp .ctlb tr{opacity:0; transform:translateY(6px); transition:opacity .3s, transform .3s}
+.hyp .ctlb tr.in{opacity:1; transform:none}
+.hyp .lbl td{
+  padding:16px 10px 6px; border-top:0; font-family:var(--display); font-size:10.5px;
+  font-weight:600; letter-spacing:.12em; text-transform:uppercase; color:var(--muted);
+}
+.hyp tr.ctl td{background:var(--ink); border-top:0; padding-top:15px; padding-bottom:15px}
+.hyp tr.ctl .n{font-size:0; padding:12px 8px 12px 14px}
+.hyp tr.ctl .n .bd{display:grid; background:var(--yel); color:var(--ink)}
+.hyp tr.ctl .pair b{color:var(--paper)}
+.hyp tr.ctl .pair span{color:#A9A79F}
+.hyp tr.ctl .cat{color:#A9A79F; padding-top:14px}
+.hyp tr.ctl .sc{padding-top:14px; padding-right:16px}
+.hyp tr.ctl .sc em{
+  font-family:var(--display); font-size:10.5px; font-weight:600; letter-spacing:.12em;
+  text-transform:uppercase; color:var(--yel);
+}
+.hyp tr.ctl td:first-child{border-radius:14px 0 0 14px}
+.hyp tr.ctl td:last-child{border-radius:0 14px 14px 0}
+@media (max-width:760px){
+  .hyp{min-width:0}
+  .hyp .cat,.hyp thead th:nth-child(3){display:none}
+  .hyp .pbt{display:none}
+  .hyp .pair b{font-size:14px}
+  .hyp .pair span{font-size:12.5px}
+  .hyp td{padding:9px 6px}
+  .hyp .n{width:28px}
+}
+
+.tbl-wrap{overflow-x:auto; min-width:0; margin-top:4px}
+
+/* ── появление с укрупнением ── */
+@keyframes pop{0%{opacity:0; transform:scale(.9) translateY(10px)}60%{opacity:1; transform:scale(1.03) translateY(0)}100%{opacity:1; transform:scale(1)}}
+@keyframes drop{0%{opacity:0; transform:translateY(-26px) rotate(-4deg) scale(.9)}
+  65%{opacity:1; transform:translateY(4px) rotate(1deg) scale(1.04)}
+  100%{opacity:1; transform:translateY(0) rotate(0) scale(1)}}
+.file{opacity:0}
+.file.in{animation:drop .62s cubic-bezier(.2,1.15,.35,1) both}
+.after.in{animation:pop .5s cubic-bezier(.2,1.2,.4,1) both}
+.arg.in{animation:pop .42s cubic-bezier(.2,1.3,.4,1) both}
+.v-card.in{animation:pop .5s cubic-bezier(.2,1.2,.4,1) both}
+.quote{opacity:0}
+.quote.in{animation:pop .5s cubic-bezier(.2,1.15,.4,1) .12s both}
+@media (prefers-reduced-motion:reduce){
+  .file,.file.in,.quote,.quote.in,.after.in,.arg.in,.v-card.in,.hyp tr.pick .pair b{
+    opacity:1!important; transform:none!important; animation:none!important;
+  }
+}
+
+/* ── вставленные данные ── */
+.paste{
+  margin-top:14px; background:var(--card); border:1px solid var(--line); border-radius:12px;
+  padding:13px 16px; font-family:var(--mono); font-size:12.5px; line-height:1.75;
+  overflow-x:auto; white-space:pre; color:var(--dark);
+}
+.paste .lb{
+  display:block; font-family:var(--display); font-size:10.5px; font-weight:600; letter-spacing:.12em;
+  text-transform:uppercase; color:var(--muted); margin-bottom:9px; white-space:normal;
+}
+
+/* ── разделитель времени ── */
+.sep{
+  align-self:stretch; display:flex; align-items:center; gap:14px; margin:8px 0;
+  color:var(--muted); font-size:12.5px; opacity:0; transition:opacity .45s;
+}
+.sep.in{opacity:1}
+.sep::before,.sep::after{content:""; flex:1; height:1px; background:var(--line)}
+
+/* ── аналитика ── */
+.calc{display:grid; margin-top:16px}
+.cl{
+  display:grid; grid-template-columns:158px 1fr; gap:16px; align-items:baseline;
+  padding:11px 0; border-top:1px solid var(--line);
+  opacity:0; transform:translateY(7px); transition:opacity .35s, transform .35s;
+}
+.cl.in{opacity:1; transform:none}
+.cl b{font-family:var(--display); font-size:11px; font-weight:600; letter-spacing:.12em; text-transform:uppercase; color:var(--muted)}
+.cl span{font-size:15.5px; line-height:1.4; color:var(--dark)}
+.cl em{font-style:normal; font-family:var(--display); font-weight:600; color:var(--ink)}
+@media (max-width:700px){.cl{grid-template-columns:1fr; gap:4px}}
+
+.verdict{display:grid; gap:12px; margin-top:20px}
+.vp{border-radius:16px; padding:18px 21px; opacity:0}
+.vp.in{animation:pop .55s cubic-bezier(.2,1.2,.4,1) both}
+.vp b{display:block; font-family:var(--display); font-size:11px; font-weight:600; letter-spacing:.14em; text-transform:uppercase; margin-bottom:9px}
+.vp p{font-family:var(--display); font-size:clamp(16px,1.7vw,19px); font-weight:500; line-height:1.35; margin:0}
+.vp.a{background:var(--yel)}
+.vp.a b{color:var(--on-yel)}
+.vp.a p{color:var(--ink)}
+.vp.b{background:var(--pale); border:1px solid var(--pale-line)}
+.vp.b b{color:var(--muted)}
+
+.next-head{
+  margin-top:20px; font-family:var(--display); font-size:11px; font-weight:600;
+  letter-spacing:.13em; text-transform:uppercase; color:var(--muted);
+  opacity:0; transition:opacity .4s;
+}
+.next-head.in{opacity:1}
+.next{display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:11px}
+@media (max-width:820px){.next{grid-template-columns:1fr}}
+.nx{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; opacity:0}
+.nx.in{animation:pop .5s cubic-bezier(.2,1.2,.4,1) both}
+.nx .n{font-family:var(--mono); font-size:11px; color:var(--muted)}
+.nx b{display:block; font-family:var(--display); font-size:15px; font-weight:600; line-height:1.25; margin-top:8px}
+.nx span{display:block; font-size:13px; color:var(--body); line-height:1.4; margin-top:7px}
+@media (prefers-reduced-motion:reduce){
+  .sep,{opacity:1!important; transform:none!important; animation:none!important}
+}
+.hyp .lbl td em{font-style:normal; color:var(--body); text-transform:none; letter-spacing:0; font-weight:400}
+.hyp tr.pick .n .bd{font-size:13px}
+</style>
+</head>
+<body>
+
+
+<div class="page">
+  <div class="head">
+    <div>
+      <span class="kicker">блок 4 из 5 · демонстрация · наш кейс: мультидомен</span>
+      <h1>шаги 3 и 4: бриф уходит в чат</h1>
+    </div>
+    <div class="tags">
+      <span class="tag y">из 13 категорий берём 3 сильные</span>
+      <span class="tag">любая языковая модель</span>
+    </div>
+  </div>
+
+  <div class="chat" id="chat">
+    <div class="chat-top">
+      <span class="lamp"></span><span class="lamp"></span><span class="lamp y"></span>
+      <span class="ttl">новый чат · любая языковая модель</span>
+      <span class="ctrl">
+        <span class="step" id="stp">0 / 6</span>
+        <span class="spd" role="group" aria-label="Скорость демонстрации">
+          <button type="button" data-s="0.5">0,5&#215;</button>
+          <button type="button" data-s="1" class="on">1&#215;</button>
+          <button type="button" data-s="2">2&#215;</button>
+        </span>
+        <button type="button" class="cbtn" id="rep" title="Начать сначала" aria-label="Начать сначала">&#8635;</button>
+        <button type="button" class="play" id="play"><span class="ic tri"></span>Запустить</button>
+      </span>
+    </div>
+    <div class="chat-body" id="chatbody">
+      <div class="hint">Живой чат на нашем кейсе: бриф&nbsp;→ уточнение&nbsp;→ каталог гипотез&nbsp;→ четыре версии&nbsp;→ самопроверка.<br><br>Нажмите «Запустить» или пробел.</div>
+    </div>
+    <div class="chat-input">
+      <div class="fld ph" id="fld">Сообщение…</div>
+      <div class="snd" id="snd" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#FAF9F6" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </div>
+    </div>
+  </div>
+
+  <div class="keys">
+    <span><b>пробел</b>пауза и продолжение</span>
+    <span><b>R</b>сначала</span>
+    <span><b>1 2 3</b>скорость</span>
+    <span><b>F</b>во весь экран</span>
+  </div>
+</div>
+<script>
+(function(){
+var RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+var body = document.getElementById('chatbody');
+var fld  = document.getElementById('fld');
+var snd  = document.getElementById('snd');
+var play = document.getElementById('play');
+if (!body) return;
+
+/* ── вложения и бриф · слайд 17 ── */
+var FILES = '<div class="files2">'
+ + '<span class="file"><span class="ic">txt</span><span><span class="nm">промпт-4-гипотезы.txt</span><br><span class="sz">приложен · 2 КБ</span></span></span>'
+ + '<span class="file"><span class="ic">pdf</span><span><span class="nm">тз-на-рассылку.pdf</span><br><span class="sz">приложен · 240 КБ</span></span></span>'
+ + '</div>';
+
+var ASK = 'ДЕЙСТВУЙ ПО ПРОМПТУ. ВХОД:'
+ + FILES
+ + '<div class="tz">'
+ + '<span><i>Продукт:</i> резервный канал связи</span>'
+ + '<span><i>Оффер:</i> подключение за 1 день</span>'
+ + '<span><i>Сегмент:</i> точки с эквайрингом</span>'
+ + '<span><i>Действие:</i> оставить заявку</span>'
+ + '<span><i>Ситуация:</i> нет связи — нет оплаты</span>'
+ + '<span><i>База:</i> 4 540 · по 1 135 на ветку</span>'
+ + '</div>';
+
+/* ── каталог 13 категорий · слайд 26 ── */
+var LEVELS = [
+  {lb:'уровень 1 · рычаги', sb:'применимы всегда', items:[
+    {t:'задача клиента', d:'что человек хочет сделать'},
+    {t:'контекст', d:'уязвимость текущего решения'},
+    {t:'альтернатива', d:'чем привычное решение хуже'},
+    {t:'момент понимания', d:'когда преимущество очевидно'},
+    {t:'страх', d:'тревога за устойчивость бизнеса'}
+  ]},
+  {lb:'уровень 2 · грани боли', sb:'в чём выражается угроза', items:[
+    {t:'финансовая', d:'угроза деньгам', pick:1},
+    {t:'операционная', d:'угроза процессам'},
+    {t:'управленческая', d:'угроза контролю'},
+    {t:'клиентская', d:'угроза удержанию клиентов'},
+    {t:'репутационная', d:'угроза имени'}
+  ]},
+  {lb:'уровень 3 · усилители оффера', sb:'только при реальном инфоповоде', items:[
+    {t:'дефицит', d:'нужен реальный дедлайн'},
+    {t:'спец-оффер', d:'нужна реальная скидка'},
+    {t:'социальное доказательство', d:'нужна реальная цифра'}
+  ]}
+];
+
+function card(l,c,s,p){
+  return '<div class="v-card"><div class="h"><span class="l">'+l+'</span><span class="c">'+c+'</span></div>'
+       + '<div class="s">'+s+'</div><div class="p">'+p+'</div></div>';
+}
+/* ── четыре версии · слайд 18 ── */
+var CARDS = '<div class="out-head">готово · четыре версии, по одной категории на каждую</div><div class="vgrid">'
+  + card('A','выручка и клиенты','Что будет с клиентами при сбое интернета?','Сохраняйте выручку и клиентов при нестабильной связи')
+  + card('B','непрерывность','Защита торговой точки от сбоев за 1 день','Стабильная работа точки за 1 день без потери выручки')
+  + card('C','эквайринг и оплата','Ошибка терминала: как не терять безналичную оплату?','Принимайте оплату картой при сбое основных каналов')
+  + card('D','кассы и 1С','Как защитить 1С и кассу при нестабильной связи?','Сохраняйте учёт продаж и синхронизацию с 1С')
+  + '</div>';
+
+var STEPS = [
+  {w:'u', at:'10:04', typed:'ДЕЙСТВУЙ ПО ПРОМПТУ. ВХОД:', html:ASK},
+  {w:'a', at:'10:05', think:2100,
+   stream:'Разбираю оффер на аргументы. Уточню: подключение за 1 день — это по всей стране или только в городах присутствия?'},
+  {w:'a', at:'10:07', think:2500, out:1, table:1},
+  {w:'a', at:'10:09', think:1900, out:1, html:CARDS},
+  {w:'u', at:'10:11', typed:'Проверь, что все обещания тем есть в оффере.', html:'Проверь, что все обещания тем есть в оффере.'},
+  {w:'a', at:'10:12', think:2000,
+   stream:'В версии D была «аналитика звонков» — такой функции в оффере нет. Заменил на учёт продаж.'}
+];
+
+/* ── механика: пауза, скорость, повтор ── */
+var CANCEL = {cancel:true};
+var running = false, finished = false, paused = false, speed = 1, gen = 0;
+var stp = document.getElementById('stp');
+var rep = document.getElementById('rep');
+
+function wait(ms){
+  var my = gen;
+  return new Promise(function(res, rej){
+    var left = ms, last = performance.now();
+    function step(now){
+      if (my !== gen) return rej(CANCEL);
+      now = now || performance.now();
+      var dt = now - last; last = now;
+      if (!paused) left -= dt * speed;
+      if (left <= 0) return res();
+      requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  });
+}
+function toBottom(){ body.scrollTop = body.scrollHeight; }
+function setStep(i){ if (stp) stp.textContent = i + ' / ' + STEPS.length; }
+function btn(mode){
+  var ic = mode === 'pause' ? 'pause' : 'tri';
+  var txt = {play:'Запустить', pause:'Пауза', resume:'Продолжить', again:'Повторить'}[mode];
+  play.innerHTML = '<span class="ic ' + ic + '"></span>' + txt;
+}
+
+function shell(s){
+  var m = document.createElement('div');
+  m.className = 'msg ' + s.w + (s.out ? ' out' : '');
+  var inner = '';
+  if (s.w === 'a') inner += '<span class="av">ии</span>';
+  inner += '<div><div class="bub"></div><div class="stamp">' + s.at + '</div></div>';
+  m.innerHTML = inner;
+  body.appendChild(m);
+  requestAnimationFrame(function(){ m.classList.add('in'); });
+  return m.querySelector('.bub');
+}
+
+async function typeField(text){
+  fld.classList.remove('ph'); snd.classList.add('on');
+  for (var i=1;i<=text.length;i++){
+    fld.innerHTML = text.slice(0,i) + '<span class="cur"></span>';
+    if (i % 4 === 0) await wait(60);
+  }
+  await wait(380);
+  fld.innerHTML = 'Сообщение…'; fld.classList.add('ph'); snd.classList.remove('on');
+}
+
+async function streamInto(el, text){
+  for (var i=1;i<=text.length;i++){
+    el.innerHTML = text.slice(0,i) + '<span class="cur"></span>';
+    if (i % 3 === 0){ toBottom(); await wait(34); }
+  }
+  el.innerHTML = text;
+  toBottom();
+}
+
+/* ── каталог гипотез ── */
+function row(it, n){
+  return '<tr' + (it.pick ? ' data-pick="1"' : '') + '>'
+    + '<td class="n">' + (n<9?'0':'') + (n+1) + '<span class="bd">&#10003;</span></td>'
+    + '<td class="pair"><b>' + it.t + '</b><span>' + it.d + '</span></td>'
+    + '</tr>';
+}
+function tableHTML(){
+  var h = '<div class="out-head">каталог · 13 категорий гипотез</div><div class="tbl-wrap"><table class="hyp">';
+  var n = 0;
+  LEVELS.forEach(function(lv, li){
+    h += '<tbody class="lvb" id="lv' + li + '">'
+       + '<tr class="lbl"><td colspan="2">' + lv.lb + ' · <em>' + lv.sb + '</em></td></tr>';
+    lv.items.forEach(function(it){ h += row(it, n); n++; });
+    h += '</tbody>';
+  });
+  h += '</table></div>'
+     + '<div class="mx-sum">Одна гипотеза = одна категория. Из 13 категорий берём 3 сильные — по одной на версию. '
+     + 'Правило отбора: оффер есть — 2 триггера плюс лучшая продуктовая гипотеза, оффера нет — уровни 1 и 2.</div>';
+  return h;
+}
+async function runTable(bub){
+  bub.innerHTML = tableHTML();
+  var rows = Array.prototype.slice.call(bub.querySelectorAll('.hyp tbody tr'));
+  toBottom();
+  for (var i=0;i<rows.length;i++){ rows[i].classList.add('in'); toBottom(); await wait(rows[i].classList.contains('lbl') ? 260 : 165); }
+  await wait(850);
+  var picks = Array.prototype.slice.call(bub.querySelectorAll('.hyp tr[data-pick]'));
+  Array.prototype.slice.call(bub.querySelectorAll('.hyp tbody tr')).forEach(function(r){
+    if (!r.dataset.pick && !r.classList.contains('lbl')) r.classList.add('dim');
+  });
+  await wait(430);
+  for (var j=0;j<picks.length;j++){ picks[j].classList.add('pick'); await wait(430); }
+  await wait(620);
+  bub.querySelector('.mx-sum').classList.add('in');
+  toBottom();
+}
+
+async function run(){
+  gen++;
+  body.innerHTML = ''; running = true; finished = false; paused = false;
+  btn('pause'); play.disabled = false; setStep(0);
+  fld.innerHTML = 'Сообщение…'; fld.classList.add('ph'); snd.classList.remove('on');
+
+  try {
+  for (var i=0;i<STEPS.length;i++){
+    var s = STEPS[i];
+    setStep(i + 1);
+    if (s.sep){
+      var sp = document.createElement('div');
+      sp.className = 'sep'; sp.innerHTML = '<span>' + s.sep + '</span>';
+      body.appendChild(sp); toBottom();
+      await wait(200); sp.classList.add('in'); toBottom(); await wait(500);
+    }
+    if (s.w === 'u'){
+      await typeField(s.typed);
+      var b = shell(s); b.innerHTML = s.html; toBottom();
+      var fs = Array.prototype.slice.call(b.querySelectorAll('.file'));
+      if (fs.length){
+        await wait(220);
+        for (var f=0; f<fs.length; f++){ fs[f].classList.add('in'); toBottom(); await wait(300); }
+        var q = b.querySelector('.quote');
+        if (q){ await wait(200); q.classList.add('in'); toBottom(); }
+      }
+      await wait(600);
+      continue;
+    }
+    var t = shell(s);
+    t.innerHTML = '<span class="typing"><i></i><i></i><i></i></span>';
+    toBottom();
+    await wait(s.think);
+
+    if (s.table){ await runTable(t); }
+    else if (s.stream){
+      t.innerHTML = '<span class="ln"></span>';
+      await streamInto(t.querySelector('.ln'), s.stream);
+      if (s.tz){
+        var tzb = document.createElement('div');
+        tzb.className = 'after'; tzb.innerHTML = TZREAD;
+        t.appendChild(tzb); toBottom();
+        await wait(330); tzb.classList.add('in'); toBottom();
+        await wait(640);
+      }
+      if (s.args){
+        var box = document.createElement('div');
+        box.className = 'args';
+        ARGS.forEach(function(a){
+          var c = document.createElement('span'); c.className = 'arg'; c.textContent = a; box.appendChild(c);
+        });
+        t.appendChild(box); toBottom();
+        var kids = Array.prototype.slice.call(box.children);
+        for (var k=0;k<kids.length;k++){ kids[k].classList.add('in'); await wait(240); }
+      }
+    } else {
+      t.innerHTML = s.html; toBottom();
+      var cards = Array.prototype.slice.call(t.querySelectorAll('.v-card'));
+      cards.forEach(function(c){ c.style.opacity = 0; });
+      for (var m=0;m<cards.length;m++){ cards[m].style.opacity=''; cards[m].classList.add('in'); await wait(250); }
+      toBottom();
+    }
+    await wait(820);
+  }
+  } catch(e){ if (e !== CANCEL) throw e; return; }
+  running = false; finished = true;
+  setStep(STEPS.length);
+  btn('again');
+}
+
+function instant(){
+  body.innerHTML = '';
+  STEPS.forEach(function(s){
+    if (s.sep){
+      var sp = document.createElement('div');
+      sp.className = 'sep in'; sp.innerHTML = '<span>' + s.sep + '</span>';
+      body.appendChild(sp);
+    }
+    var b = shell(s);
+    b.parentNode.parentNode.classList.add('in');
+    if (s.table){
+      b.innerHTML = tableHTML();
+      Array.prototype.slice.call(b.querySelectorAll('.hyp tbody tr')).forEach(function(r){
+        r.classList.add('in');
+        if (r.dataset.pick) r.classList.add('pick');
+        else if (!r.classList.contains('lbl')) r.classList.add('dim');
+      });
+      b.querySelector('.mx-sum').classList.add('in');
+    } else if (s.stream){
+      b.innerHTML = s.stream;
+    } else {
+      b.innerHTML = s.html;
+    }
+    Array.prototype.slice.call(b.querySelectorAll('.file,.quote,.v-card')).forEach(function(e){ e.classList.add('in'); });
+  });
+  play.disabled = true; play.textContent = 'Показано';
+  if (rep) rep.disabled = true;
+  var sp = document.querySelector('.spd'); if (sp) sp.style.display = 'none';
+  setStep(STEPS.length);
+}
+
+if (RM){
+  instant();
+} else {
+  play.addEventListener('click', function(){
+    if (!running || finished){ run(); return; }
+    paused = !paused;
+    btn(paused ? 'resume' : 'pause');
+  });
+  if (rep) rep.addEventListener('click', function(){ run(); });
+  var sb = Array.prototype.slice.call(document.querySelectorAll('.spd button'));
+  sb.forEach(function(b){
+    b.addEventListener('click', function(){
+      speed = parseFloat(b.dataset.s);
+      sb.forEach(function(x){ x.classList.toggle('on', x === b); });
+    });
+  });
+  setTimeout(run, 900);
+
+  addEventListener('keydown', function(e){
+    if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+    var k = e.key.toLowerCase();
+    if (e.code === 'Space' || k === 'k'){
+      e.preventDefault();
+      if (!running || finished){ run(); return; }
+      paused = !paused; btn(paused ? 'resume' : 'pause');
+    }
+    else if (k === 'r' || k === '\u043a'){ e.preventDefault(); run(); }
+    else if (k === '1' || k === '2' || k === '3'){
+      var v = {'1':'0.5','2':'1','3':'2'}[k];
+      var t = document.querySelector('.spd button[data-s="' + v + '"]');
+      if (t) t.click();
+    }
+    else if (k === 'f' || k === '\u0430'){
+      e.preventDefault();
+      if (document.fullscreenElement) document.exitFullscreen();
+      else document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();
+    }
+  });
+}
+})();
+</script>
+
+</body>
+</html>
